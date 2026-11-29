@@ -378,3 +378,23 @@ html {
     display: none;
   }
 }
+
+/* ============================================================================
+ * ANIMACIÓN DE ROTACIÓN 3D DEL CUBO RUBIK (SEXY MOVE R U' R' U) Y BARRA LOADER
+ * ============================================================================ */
+
+@keyframes sl-progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(40%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.sl-loader-bar-fill {
+  animation: sl-progress-indeterminate 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

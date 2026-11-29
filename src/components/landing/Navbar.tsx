@@ -36,7 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
         >
           <div className="flex items-center justify-center p-1.5 rounded-lg border border-[var(--color-borde)] bg-[var(--color-superficie)] group-hover:border-[var(--color-secundario)] transition-colors duration-200">
-            <RubikCubeLogo size={28} />
+            <RubikCubeLogo size={28} animated speed={0.5} maxCycles={2} />
           </div>
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-lg tracking-tight font-heading text-[var(--color-texto)]">

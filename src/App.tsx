@@ -2138,6 +2138,8 @@ export default function App() {
 
   // Database Data State
   const [loading, setLoading] = useState(true);
+  const [showBrandSplash, setShowBrandSplash] = useState(true);
+  const [splashCubePhase, setSplashCubePhase] = useState<'loop' | 'assemble'>('loop');
   const [concepts, setConcepts] = useState<TaxConcept[]>([]);
   const [norms, setNorms] = useState<Norm[]>([]);
   const [structures, setStructures] = useState<NormStructure[]>([]);
@@ -4089,6 +4091,19 @@ export default function App() {
     setTimeout(() => setCopyFeedback(null), 2500);
   };
 
+  useEffect(() => {
+    if (loading) {
+      setShowBrandSplash(true);
+      setSplashCubePhase('loop');
+      return;
+    }
+    setSplashCubePhase('assemble');
+    const timer = window.setTimeout(() => {
+      setShowBrandSplash(false);
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   const handleGoToLibraryHome = () => {
     setToolsMenuOpen(false);
     setPortalMobileMenuOpen(false);
@@ -4145,6 +4160,35 @@ export default function App() {
   // ============================================================================
   // RENDER PORTAL / NORMATIVE READER VIEW
   // ============================================================================
+  if (showBrandSplash) {
+    return (
+      <div
+        aria-busy="true"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--color-fondo)] select-none"
+      >
+        <div className="flex flex-col items-center gap-7">
+          <div
+            className={`transition-transform duration-300 ${
+              splashCubePhase === 'assemble' ? 'scale-105' : 'scale-100'
+            }`}
+          >
+            <RubikCubeLogo size={96} className="w-24 h-24" animated phase={splashCubePhase} />
+          </div>
+
+          <div className="w-44 h-1.5 rounded-full bg-[var(--color-superficie-secundaria)] border border-[var(--color-borde)] overflow-hidden">
+            <div
+              className={`h-full rounded-full bg-[var(--color-secundario)] transition-all duration-300 ${
+                splashCubePhase === 'assemble'
+                  ? 'w-full'
+                  : 'w-1/2 sl-loader-bar-fill'
+              }`}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`${
@@ -4162,7 +4206,7 @@ export default function App() {
             className="flex items-center gap-2.5 cursor-pointer text-left group shrink-0"
           >
             <div className="flex items-center justify-center p-1.5 rounded-lg bg-[var(--color-fondo)] border border-[var(--color-borde)] group-hover:border-[var(--color-secundario)] transition-colors">
-              <RubikCubeLogo size={26} />
+              <RubikCubeLogo size={26} animated speed={0.5} maxCycles={2} />
             </div>
             <div className="flex items-center gap-2">
               <span className="font-heading text-[13px] sm:text-[14px] font-extrabold tracking-tight text-[var(--color-texto)]">
