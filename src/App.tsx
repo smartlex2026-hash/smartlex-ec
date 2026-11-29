@@ -2138,6 +2138,7 @@ export default function App() {
 
   // Database Data State
   const [loading, setLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [showBrandSplash, setShowBrandSplash] = useState(true);
   const [splashCubePhase, setSplashCubePhase] = useState<'loop' | 'assemble'>('loop');
   const [concepts, setConcepts] = useState<TaxConcept[]>([]);
@@ -2536,15 +2537,15 @@ export default function App() {
     if (isFetchingDataRef.current) return;
     isFetchingDataRef.current = true;
     setLoading(true);
+    setCatalogLoading(true);
     const fetchAllPages = async (
       tableName: string,
       selectCols: string,
       orderCol?: string,
-      customPageSize = 1000
+      customPageSize = 1000,
+      concurrency = 1
     ) => {
-      const allRows: any[] = [];
-      let from = 0;
-      while (true) {
+      const fetchOnePage = async (from: number) => {
         let q = supabase.from(tableName).select(selectCols).range(from, from + customPageSize - 1);
         if (tableName === 'normative_structures') {
           q = q.neq('structure_type', 'title').neq('structure_type', 'chapter');
@@ -2555,25 +2556,49 @@ export default function App() {
         }
         const { data, error } = await q;
         if (error) {
-          console.error(`[fetchAllPages] Error cargando ${tableName}:`, error);
-          break;
+          console.error(`[fetchAllPages] Error cargando ${tableName} (offset ${from}):`, error);
+          return [];
         }
-        if (!data || data.length === 0) break;
-        allRows.push(...data);
-        if (data.length < customPageSize) break;
-        from += customPageSize;
+        return data || [];
+      };
+
+      const allRows: any[] = [];
+      let from = 0;
+      if (concurrency <= 1) {
+        while (true) {
+          const data = await fetchOnePage(from);
+          if (data.length === 0) break;
+          allRows.push(...data);
+          if (data.length < customPageSize) break;
+          from += customPageSize;
+        }
+        return { data: allRows };
+      }
+
+      let done = false;
+      while (!done) {
+        const batchOffsets = Array.from({ length: concurrency }, (_, i) => from + i * customPageSize);
+        const batchResults = await Promise.all(batchOffsets.map(offset => fetchOnePage(offset)));
+        for (const data of batchResults) {
+          if (data.length > 0) allRows.push(...data);
+          if (data.length < customPageSize) {
+            done = true;
+          }
+        }
+        from += concurrency * customPageSize;
       }
       return { data: allRows };
     };
 
     try {
-      // 1. Carga crítica sin JOINs pesados: norms (139), norm_versions (188) y normative_structures por PK id
-      //    Luego se vinculan en memoria en <1ms evitando timeouts 57014 en Supabase
-      const [conceptsRes, normsRes, normVersionsRes, structuresRes, tablesRes, taxpayerRes] = await Promise.all([
+      // 1a. Iniciar en paralelo la descarga paginada de estructuras (lotes de 5x1000)
+      const structuresPromise = fetchAllPages('normative_structures', '*', 'id', 1000, 5);
+
+      // 1b. Cargar primero los catálogos ligeros para abrir el portal en ~2s sin esperar 33MB de artículos
+      const [conceptsRes, normsRes, normVersionsRes, tablesRes, taxpayerRes] = await Promise.all([
         supabase.from('tax_concepts').select('*').order('name'),
         supabase.from('norms').select('*').order('name'),
         supabase.from('norm_versions').select('id, norm_id, version_number, title, published_on, effective_during'),
-        fetchAllPages('normative_structures', '*', 'id', 500),
         supabase.from('normative_tables').select('*').order('code'),
         supabase.from('taxpayer_types').select('*').order('name')
       ]);
@@ -2642,19 +2667,6 @@ export default function App() {
         );
       }
 
-      if (structuresRes.data) {
-        setStructures(
-          structuresRes.data
-            .map((s: any) =>
-              mapStructureRow({
-                ...s,
-                norm_versions: s.norm_versions || rawVersionsById.get(s.norm_version_id) || null
-              })
-            )
-            .filter((s: NormStructure) => Boolean(s.norms) && !s.superseded_duplicate && !s.obsolete_subelement)
-        );
-      }
-
       if (tablesRes.data) {
         setTables(
           tablesRes.data.map((t: any) => ({
@@ -2683,7 +2695,26 @@ export default function App() {
       }
 
       if (taxpayerRes.data) setTaxpayerTypes(taxpayerRes.data);
+
+      // Catálogos listos: permitir acceso al portal inmediatamente
+      setCatalogLoading(false);
+
+      const structuresRes = await structuresPromise;
+
+      if (structuresRes.data) {
+        setStructures(
+          structuresRes.data
+            .map((s: any) =>
+              mapStructureRow({
+                ...s,
+                norm_versions: s.norm_versions || rawVersionsById.get(s.norm_version_id) || null
+              })
+            )
+            .filter((s: NormStructure) => Boolean(s.norms) && !s.superseded_duplicate && !s.obsolete_subelement)
+        );
+      }
     } finally {
+      setCatalogLoading(false);
       setLoading(false);
       isFetchingDataRef.current = false;
     }
@@ -4094,7 +4125,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (loading) {
+    if (catalogLoading) {
       setShowBrandSplash(true);
       setSplashCubePhase('loop');
       return;
@@ -4104,7 +4135,7 @@ export default function App() {
       setShowBrandSplash(false);
     }, 620);
     return () => window.clearTimeout(timer);
-  }, [loading]);
+  }, [catalogLoading]);
 
   const handleGoToLibraryHome = () => {
     setToolsMenuOpen(false);
