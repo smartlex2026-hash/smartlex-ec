@@ -3070,9 +3070,11 @@ export default function App() {
       };
     }
 
-    // 7. Leyes
+    // 7. Leyes (Nota: Mediante Sentencia No. 010-18-SIN-CC / Resolución No. 10 de la Corte Constitucional,
+    // R.O.S. 57 de 24-jul-2018, se declaró la inconstitucionalidad de la frase "que tiene la jerarquía de Orgánica"
+    // agregada por el art. 153 de la Ley Reformatoria para la Equidad Tributaria, por lo que la LRTI tiene jerarquía de Ley ordinaria)
     if (['LRTI', 'LEY-2007-242'].includes(code)) {
-      return { scope: 'principales', category: 'leyes', badge: 'Ley Orgánica' };
+      return { scope: 'principales', category: 'leyes', badge: 'Ley' };
     }
 
     return {
