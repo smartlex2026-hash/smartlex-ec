@@ -2545,7 +2545,7 @@ export default function App() {
       customPageSize = 1000,
       concurrency = 1
     ) => {
-      const fetchOnePage = async (from: number) => {
+      const fetchOnePage = async (from: number, attempt = 1): Promise<any[]> => {
         let q = supabase.from(tableName).select(selectCols).range(from, from + customPageSize - 1);
         if (tableName === 'normative_structures') {
           q = q.neq('structure_type', 'title').neq('structure_type', 'chapter');
@@ -2556,6 +2556,10 @@ export default function App() {
         }
         const { data, error } = await q;
         if (error) {
+          if (attempt < 3) {
+            await new Promise(r => setTimeout(r, 400 * attempt));
+            return fetchOnePage(from, attempt + 1);
+          }
           console.error(`[fetchAllPages] Error cargando ${tableName} (offset ${from}):`, error);
           return [];
         }
@@ -2591,10 +2595,7 @@ export default function App() {
     };
 
     try {
-      // 1a. Iniciar en paralelo la descarga paginada de estructuras (lotes de 5x1000)
-      const structuresPromise = fetchAllPages('normative_structures', '*', 'id', 1000, 5);
-
-      // 1b. Cargar primero los catálogos ligeros para abrir el portal en ~2s sin esperar 33MB de artículos
+      // 1a. Cargar primero SOLO los catálogos ligeros para abrir el portal en ~1-2s sin saturar Supabase
       const [conceptsRes, normsRes, normVersionsRes, tablesRes, taxpayerRes] = await Promise.all([
         supabase.from('tax_concepts').select('*').order('name'),
         supabase.from('norms').select('*').order('name'),
@@ -2699,7 +2700,8 @@ export default function App() {
       // Catálogos listos: permitir acceso al portal inmediatamente
       setCatalogLoading(false);
 
-      const structuresRes = await structuresPromise;
+      // 1b. Descargar estructuras normativas en lotes moderados (2x500) con reintento para evitar timeouts 57014
+      const structuresRes = await fetchAllPages('normative_structures', '*', 'id', 500, 2);
 
       if (structuresRes.data) {
         setStructures(
@@ -4128,7 +4130,11 @@ export default function App() {
     if (catalogLoading) {
       setShowBrandSplash(true);
       setSplashCubePhase('loop');
-      return;
+      const failsafe = window.setTimeout(() => {
+        setSplashCubePhase('assemble');
+        window.setTimeout(() => setShowBrandSplash(false), 620);
+      }, 5000);
+      return () => window.clearTimeout(failsafe);
     }
     setSplashCubePhase('assemble');
     const timer = window.setTimeout(() => {
