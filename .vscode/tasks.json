@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Publicar en GitHub y Hostinger",
+      "type": "shell",
+      "command": "npm run publicar -- \"${input:commitMessage}\"",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "commitMessage",
+      "type": "promptString",
+      "description": "Mensaje para el commit (déjalo vacío para usar fecha y hora automáticas)",
+      "default": ""
+    }
+  ]
+}

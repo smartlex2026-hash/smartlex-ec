@@ -94,7 +94,7 @@ export const PillarsGrid: React.FC<PillarsGridProps> = ({ onOpenRegister }) => {
                   Grupo 1 · Normativa
                 </div>
                 <p className="text-xs text-[var(--color-texto-secundario)] leading-relaxed">
-                  Códigos, leyes, reglamentos, decretos, resoluciones del SRI, circulares y convenios internacionales.
+                  Códigos, leyes, reglamentos, decretos, resoluciones del SRI, circulares y convenios de doble imposición.
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--color-borde)] bg-[var(--color-fondo)] p-4 space-y-2">

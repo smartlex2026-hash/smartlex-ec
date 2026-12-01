@@ -2917,7 +2917,7 @@ export default function App() {
     | 'otras_normas';
 
   const LIBRARY_CATEGORIES: { key: LibraryNormCategory; label: string; shortBadge: string }[] = [
-    { key: 'convenios', label: 'Convenios Internacionales', shortBadge: 'Convenio' },
+    { key: 'convenios', label: 'Convenios de Doble Imposición', shortBadge: 'CDI' },
     { key: 'codigos', label: 'Códigos', shortBadge: 'Código' },
     { key: 'leyes', label: 'Leyes', shortBadge: 'Ley' },
     { key: 'reglamentos', label: 'Reglamentos', shortBadge: 'Reglamento' },
@@ -2934,25 +2934,36 @@ export default function App() {
     const title = (n.title || '').toUpperCase();
     const nt = (n.norm_type || '').toLowerCase();
 
-    // 1. Convenios Internacionales (CDI, Decisión 578 CAN, tratados)
+    // 1. Convenios de Doble Imposición (CDI, Decisión 578 CAN) — nunca atrapar resoluciones, circulares, decretos, reglamentos ni leyes que los mencionen
+    const isSecondaryDomesticAct =
+      nt === 'resolution' ||
+      nt === 'circular' ||
+      nt === 'decree' ||
+      nt === 'regulation' ||
+      nt === 'law' ||
+      nt === 'organic_law' ||
+      nt === 'ordinance' ||
+      /^(?:NAC-|RES-|RESOLUCION|CIRC|DE-|LEY-|LRTI|RALRTI|RLRTI|ORD-)/.test(code) ||
+      title.startsWith('RESOLUCI') ||
+      title.startsWith('CIRCULAR') ||
+      title.startsWith('DECRETO') ||
+      title.startsWith('REGLAMENTO') ||
+      title.startsWith('LEY ');
+
     if (
-      /^(?:CDI|CONV-|TRATADO|DECISION-578|DEC-578)/.test(code) ||
-      title.includes('CONVENIO') ||
-      title.includes('TRATADO INTERNACIONAL') ||
-      title.includes('DOBLE IMPOSICI') ||
-      title.includes('DECISIÓN 578') ||
-      title.includes('DECISION 578')
-    ) {
-      const isTaxPrincipal =
+      !isSecondaryDomesticAct &&
+      (
+        /^(?:CDI|CONV-DI|DECISION-578|DEC-578)/.test(code) ||
         title.includes('DOBLE IMPOSICI') ||
-        title.includes('TRIBUTAR') ||
-        title.includes('RENTA') ||
-        title.includes('578') ||
-        code.startsWith('CDI');
+        title.includes('DOBLE TRIBUTACI') ||
+        title.includes('DECISIÓN 578') ||
+        title.includes('DECISION 578')
+      )
+    ) {
       return {
-        scope: isTaxPrincipal ? 'principales' : 'suplementarias',
+        scope: 'principales',
         category: 'convenios',
-        badge: 'Convenio Internacional'
+        badge: 'Convenio de Doble Imposición'
       };
     }
 
