@@ -2582,13 +2582,11 @@ export default function App() {
     };
 
     try {
-      // 1. Carga crítica sin JOINs pesados: norms (139), norm_versions (188) y normative_structures por PK id
-      //    Luego se vinculan en memoria en <1ms evitando timeouts 57014 en Supabase
-      const [conceptsRes, normsRes, normVersionsRes, structuresRes, tablesRes, taxpayerRes] = await Promise.all([
+      // 1. Carga inmediata de catálogos ligeros (<300ms) para poblar la biblioteca sin esperar a normative_structures
+      const [conceptsRes, normsRes, normVersionsRes, tablesRes, taxpayerRes] = await Promise.all([
         supabase.from('tax_concepts').select('*').order('name'),
         supabase.from('norms').select('*').order('name'),
         supabase.from('norm_versions').select('id, norm_id, version_number, title, published_on, effective_during'),
-        fetchAllPages('normative_structures', '*', 'id', 500),
         supabase.from('normative_tables').select('*').order('code'),
         supabase.from('taxpayer_types').select('*').order('name')
       ]);
@@ -2656,6 +2654,9 @@ export default function App() {
           })
         );
       }
+
+      // 2. Carga paginada de estructuras normativas sin bloquear la visualización inicial de cuerpos legales
+      const structuresRes = await fetchAllPages('normative_structures', '*', 'id', 500);
 
       if (structuresRes.data) {
         setStructures(
