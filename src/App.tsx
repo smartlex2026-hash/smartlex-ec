@@ -1154,12 +1154,29 @@ const FEEDBACK_TYPE_META: Record<string, { label: string; badge: string; icon: s
 };
 
 const sortLegalStructures = (a: NormStructure, b: NormStructure): number => {
+  const isDispIdentifier = (s: NormStructure): number | null => {
+    const raw = `${s.identifier || ''} ${s.label || ''}`.trim();
+    if (s.structure_type === 'other' || /^(?:DG|Disposiciones?\s+Generales?)/i.test(raw)) return 1;
+    if (s.structure_type === 'transitory' || /^(?:DT|Transitoria|decima_)/i.test(raw)) return 2;
+    if (s.structure_type === 'reform' || /^(?:DR|Reformatoria)/i.test(raw)) return 3;
+    if (s.structure_type === 'final' || /^(?:DF|Final|ÚNICA)/i.test(raw)) return 4;
+    return null;
+  };
+
+  const dispA = isDispIdentifier(a);
+  const dispB = isDispIdentifier(b);
+  if (dispA === null && dispB !== null) return -1;
+  if (dispA !== null && dispB === null) return 1;
+  if (dispA !== null && dispB !== null) {
+    if (dispA !== dispB) return dispA - dispB;
+    return (a.order_index ?? 0) - (b.order_index ?? 0);
+  }
+
   const isArtA = a.structure_type === 'article' || !a.structure_type;
   const isArtB = b.structure_type === 'article' || !b.structure_type;
 
   // 1. Si ambos son artículos, orden legal estricto:
   //    Art. 1 -> 2 -> 4 -> 4.1 -> 4A -> 5 ... -> 9 -> 9.1 -> 9.2 -> 9.3 -> 9.19 -> 9.20 -> 10
-  //    Cualquier artículo sin número válido (ej. texto especial) va siempre después de los numerados.
   if (isArtA && isArtB) {
     const parseArtParts = (
       s: NormStructure
@@ -2917,13 +2934,13 @@ export default function App() {
     | 'otras_normas';
 
   const LIBRARY_CATEGORIES: { key: LibraryNormCategory; label: string; shortBadge: string }[] = [
-    { key: 'convenios', label: 'Convenios de Doble Imposición', shortBadge: 'CDI' },
     { key: 'codigos', label: 'Códigos', shortBadge: 'Código' },
     { key: 'leyes', label: 'Leyes', shortBadge: 'Ley' },
     { key: 'reglamentos', label: 'Reglamentos', shortBadge: 'Reglamento' },
     { key: 'decretos', label: 'Decretos', shortBadge: 'Decreto' },
     { key: 'resoluciones', label: 'Resoluciones', shortBadge: 'Resolución' },
     { key: 'circulares', label: 'Circulares', shortBadge: 'Circular' },
+    { key: 'convenios', label: 'Convenios de Doble Imposición', shortBadge: 'CDI' },
     { key: 'otras_normas', label: 'Otras Normas', shortBadge: 'Otra Norma' }
   ];
 
@@ -2937,13 +2954,14 @@ export default function App() {
     // 1. Convenios de Doble Imposición (CDI, Decisión 578 CAN) — nunca atrapar resoluciones, circulares, decretos, reglamentos ni leyes que los mencionen
     const isSecondaryDomesticAct =
       nt === 'resolution' ||
+      nt === 'sri_resolution' ||
       nt === 'circular' ||
       nt === 'decree' ||
       nt === 'regulation' ||
       nt === 'law' ||
       nt === 'organic_law' ||
       nt === 'ordinance' ||
-      /^(?:NAC-|RES-|RESOLUCION|CIRC|DE-|LEY-|LRTI|RALRTI|RLRTI|ORD-)/.test(code) ||
+      /^(?:NAC-|RES-|RSU-|RESOLUCION|9170104DGER|CIRC|DE-|LEY-|LRTI|RALRTI|RLRTI|ORD-)/.test(code) ||
       title.startsWith('RESOLUCI') ||
       title.startsWith('CIRCULAR') ||
       title.startsWith('DECRETO') ||
