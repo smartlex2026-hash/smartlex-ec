@@ -2934,13 +2934,13 @@ export default function App() {
     | 'otras_normas';
 
   const LIBRARY_CATEGORIES: { key: LibraryNormCategory; label: string; shortBadge: string }[] = [
+    { key: 'convenios', label: 'Convenios de Doble Imposición', shortBadge: 'CDI' },
     { key: 'codigos', label: 'Códigos', shortBadge: 'Código' },
     { key: 'leyes', label: 'Leyes', shortBadge: 'Ley' },
     { key: 'reglamentos', label: 'Reglamentos', shortBadge: 'Reglamento' },
     { key: 'decretos', label: 'Decretos', shortBadge: 'Decreto' },
     { key: 'resoluciones', label: 'Resoluciones', shortBadge: 'Resolución' },
     { key: 'circulares', label: 'Circulares', shortBadge: 'Circular' },
-    { key: 'convenios', label: 'Convenios de Doble Imposición', shortBadge: 'CDI' },
     { key: 'otras_normas', label: 'Otras Normas', shortBadge: 'Otra Norma' }
   ];
 
